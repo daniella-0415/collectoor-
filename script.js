@@ -10,6 +10,9 @@ const livesDisplay = document.getElementById("lives");
 const overlay = document.getElementById("overlay");
 const overlayTitle = document.getElementById("overlayTitle");
 const overlayMessage = document.getElementById("overlayMessage");
+const instructionsContent = document.getElementById("instructionsContent");
+const howToMove = document.getElementById("howToMove");
+
 const startButton = document.getElementById("startButton");
 const pauseButton = document.getElementById("pauseButton");
 const restartButton = document.getElementById("restartButton");
@@ -21,7 +24,7 @@ let lastTime = 0;
 let spawnTimer = 0;
 
 let score = 0;
-let best = Number(localStorage.getItem("neonCollectorBest")) || 0;
+let best = Number(localStorage.getItem("starCollectorBest")) || 0;
 let lives = 3;
 let level = 1;
 
@@ -105,8 +108,20 @@ function startGame() {
   pauseButton.textContent = "PAUSE";
 
   lastTime = performance.now();
-
   animationId = requestAnimationFrame(gameLoop);
+}
+
+/* SHOW OVERLAY MESSAGE */
+
+function showOverlayMessage(title, message, buttonText) {
+  overlayTitle.textContent = title;
+  overlayMessage.textContent = message;
+
+  instructionsContent.style.display = "none";
+  howToMove.style.display = "none";
+
+  startButton.textContent = buttonText;
+  overlay.style.display = "flex";
 }
 
 /* PAUSE GAME */
@@ -119,13 +134,14 @@ function pauseGame() {
   if (gamePaused) {
     cancelAnimationFrame(animationId);
 
-    overlayTitle.textContent = "PAUSED";
-    overlayMessage.textContent =
-      "Take a break. Resume when you are ready.";
+    showOverlayMessage(
+      "PAUSED",
+      "Take a break. Resume when you are ready.",
+      "RESUME"
+    );
 
-    startButton.textContent = "RESUME";
-    overlay.style.display = "flex";
     pauseButton.textContent = "RESUME";
+
   } else {
     overlay.style.display = "none";
     pauseButton.textContent = "PAUSE";
@@ -145,16 +161,16 @@ function endGame() {
 
   if (score > best) {
     best = score;
-    localStorage.setItem("neonCollectorBest", best);
+    localStorage.setItem("starCollectorBest", best);
   }
 
   updateStats();
 
-  overlayTitle.textContent = "GAME OVER";
-  overlayMessage.textContent = `Your final score is ${score}.`;
-
-  startButton.textContent = "PLAY AGAIN";
-  overlay.style.display = "flex";
+  showOverlayMessage(
+    "GAME OVER",
+    `Your final score is ${score}.`,
+    "PLAY AGAIN"
+  );
 
   pauseButton.textContent = "PAUSE";
 }
@@ -170,7 +186,10 @@ function createObject() {
     x: size + Math.random() * (width - size * 2),
     y: -size,
     size,
-    speed: 220 + level * 25 + Math.random() * 70,
+
+    // Falling speed increases with every level
+    speed: 300 + level * 100 + Math.random() * 100,
+
     rotation: 0
   });
 }
@@ -209,10 +228,12 @@ function update(deltaTime) {
 
   // PLAYER MOVEMENT
 
-  if (keys.ArrowLeft || keys.a) player.x -= movement;
-  if (keys.ArrowRight || keys.d) player.x += movement;
-  if (keys.ArrowUp || keys.w) player.y -= movement;
-  if (keys.ArrowDown || keys.s) player.y += movement;
+  if (keys.ArrowLeft) player.x -= movement;
+  if (keys.ArrowRight) player.x += movement;
+  if (keys.ArrowUp) player.y -= movement;
+  if (keys.ArrowDown) player.y += movement;
+
+  // Keep player inside the game area
 
   player.x = Math.max(0, Math.min(width - player.size, player.x));
   player.y = Math.max(0, Math.min(height - player.size, player.y));
@@ -221,7 +242,9 @@ function update(deltaTime) {
 
   spawnTimer += deltaTime;
 
-  const spawnDelay = Math.max(0.18, 0.48 - level * 0.015);
+  // Objects spawn more frequently at higher levels
+
+  const spawnDelay = Math.max(0.10, 0.42 - level * 0.035);
 
   if (spawnTimer >= spawnDelay) {
     createObject();
@@ -251,24 +274,26 @@ function update(deltaTime) {
     if (collision) {
 
       if (object.type === "star") {
+
         // STARS GIVE 10 POINTS
 
         score += 10;
 
-        // LEVEL INCREASES EVERY 100 POINTS
+        // LEVEL INCREASES EVERY 50 POINTS
 
-        level = Math.floor(score / 100) + 1;
+        level = Math.floor(score / 50) + 1;
 
         createParticles(object.x, object.y, "#ffe44d");
 
-        // UPDATE BEST SCORE DURING GAMEPLAY
+        // UPDATE BEST SCORE
 
         if (score > best) {
           best = score;
-          localStorage.setItem("neonCollectorBest", best);
+          localStorage.setItem("starCollectorBest", best);
         }
 
       } else {
+
         // BOMBS REMOVE ONE LIFE
 
         lives--;
@@ -461,12 +486,6 @@ restartButton.addEventListener("click", startGame);
 /* KEYBOARD CONTROLS */
 
 window.addEventListener("keydown", event => {
-  const key = event.key.length === 1
-    ? event.key.toLowerCase()
-    : event.key;
-
-  keys[key] = true;
-
   if (
     ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "]
       .includes(event.key)
@@ -474,17 +493,15 @@ window.addEventListener("keydown", event => {
     event.preventDefault();
   }
 
+  keys[event.key] = true;
+
   if (event.key === "Escape" && gameRunning) {
     pauseGame();
   }
 });
 
 window.addEventListener("keyup", event => {
-  const key = event.key.length === 1
-    ? event.key.toLowerCase()
-    : event.key;
-
-  keys[key] = false;
+  keys[event.key] = false;
 });
 
 /* MOBILE TOUCH CONTROLS */
@@ -495,7 +512,6 @@ canvas.addEventListener("pointerdown", event => {
   if (!gameRunning || gamePaused) return;
 
   dragging = true;
-
   canvas.setPointerCapture(event.pointerId);
 
   movePlayer(event);
@@ -533,7 +549,11 @@ resizeCanvas();
 resetGame();
 
 overlayTitle.textContent = "HOW TO PLAY";
-overlayMessage.textContent = "Welcome to Neon Collector!";
+overlayMessage.textContent = "Welcome to Star Collector!";
+
+instructionsContent.style.display = "flex";
+howToMove.style.display = "block";
+
 startButton.textContent = "START GAME";
 overlay.style.display = "flex";
 

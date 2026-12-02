@@ -42,16 +42,15 @@
 
       <canvas id="gameCanvas"></canvas>
 
-      <!-- FIRST SCREEN / INSTRUCTIONS -->
       <div class="overlay" id="overlay">
 
         <h2 id="overlayTitle">HOW TO PLAY</h2>
 
         <p id="overlayMessage">
-          Welcome to Neon Collector!
+          Welcome to Star Collector!
         </p>
 
-        <div class="instructions-content">
+        <div class="instructions-content" id="instructionsContent">
 
           <div class="instruction-item">
             <span class="sample star"></span>
@@ -81,14 +80,14 @@
             <span class="level-display">1</span>
             <div>
               <strong>LEVEL UP</strong>
-              <p>Every 100 points takes you to the next level.</p>
+              <p>Every 50 points takes you to the next level. Each level gets faster!</p>
             </div>
           </div>
 
         </div>
 
-        <p class="how-to-move">
-          MOVE USING WASD OR ARROW KEYS.
+        <p class="how-to-move" id="howToMove">
+          MOVE USING ARROW KEYS
           <br>
           ON MOBILE, DRAG YOUR PLAYER.
         </p>
@@ -116,7 +115,7 @@
     </section>
 
     <p class="instructions">
-      Use WASD or arrow keys to move. On mobile, drag your player.
+      Use arrow keys to move. On mobile, drag your player.
     </p>
 
   </main>
